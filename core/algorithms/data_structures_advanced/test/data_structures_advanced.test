@@ -1,0 +1,465 @@
+# Test suite for data_structures_advanced (spec 07_Data_Structures_Advanced).
+# One tcltest test per row of the spec tables: TreeNode (5, the immutable
+# adaptation row does not apply), BinaryTree (7) and Graph (11).
+
+package require tcltest
+package require data_structures_advanced 1.0
+
+namespace import ::tcltest::*
+
+namespace eval DataStructuresAdvancedTests {
+    variable success 1
+    variable failure 0
+    variable neighborsFailure -1
+    variable absent {}
+
+    variable nodeValueInput 10
+    variable nodeValueOutput 10
+    variable leftChildInput 20
+    variable rightChildInput 30
+
+    variable treeMissingInput 99
+    variable treeRootInput 50
+    variable treeLowerInput 30
+    variable treeHigherInput 70
+    variable treeLeftLeafInput 20
+    variable treeRightLeafInput 40
+    variable treeOrderedInput {20 30 40 50 70}
+
+    variable graphLabelA 10
+    variable graphLabelB 30
+    variable graphLabelC 50
+    variable graphLabelD 70
+    variable graphMissingA 98
+    variable graphMissingB 99
+
+    proc assert_equal {caseName subject actual expected} {
+        if {$actual ne $expected} {
+            error "$caseName: $subject should equal \"$expected\", got \"$actual\""
+        }
+    }
+
+    proc new_tree {} {
+        return [::DataStructuresAdvanced::BinaryTree new]
+    }
+
+    proc new_graph {} {
+        return [::DataStructuresAdvanced::Graph new]
+    }
+
+    proc linked_value {caseName subject link} {
+        if {$link eq {}} {
+            error "$caseName: $subject should be a linked node, got absence"
+        }
+        return [$link get_value]
+    }
+
+    proc new_node {v} {
+        return [::DataStructuresAdvanced::TreeNode new $v]
+    }
+
+    proc insert_all {caseName tree values} {
+        variable success
+        foreach v $values {
+            assert_equal $caseName "BinaryTree insert $v" [$tree insert $v] $success
+        }
+    }
+
+    proc assert_contains_all {caseName tree values} {
+        variable success
+        foreach v $values {
+            assert_equal $caseName "BinaryTree contains $v" [$tree contains $v] $success
+        }
+    }
+
+    proc add_vertices {caseName graph labels} {
+        variable success
+        foreach l $labels {
+            assert_equal $caseName "Graph add_vertex $l" [$graph add_vertex $l] $success
+        }
+    }
+
+    proc assert_counts {caseName graph vertices edges} {
+        assert_equal $caseName "Graph vertex_count" [$graph vertex_count] $vertices
+        assert_equal $caseName "Graph edge_count" [$graph edge_count] $edges
+    }
+
+    # ---------------------------- TreeNode ----------------------------
+
+    proc tree_node_create {} {
+        variable nodeValueInput
+        variable nodeValueOutput
+        set n [new_node $nodeValueInput]
+        assert_equal tree-node-create "TreeNode get_value" [$n get_value] $nodeValueOutput
+        $n destroy
+    }
+
+    proc tree_node_initial_links {} {
+        variable nodeValueInput
+        variable absent
+        set n [new_node $nodeValueInput]
+        assert_equal tree-node-initial-links "TreeNode get_left" [$n get_left] $absent
+        assert_equal tree-node-initial-links "TreeNode get_right" [$n get_right] $absent
+        $n destroy
+    }
+
+    proc tree_node_link_children {} {
+        variable nodeValueInput
+        variable leftChildInput
+        variable rightChildInput
+        set p [new_node $nodeValueInput]
+        $p set_left [new_node $leftChildInput]
+        $p set_right [new_node $rightChildInput]
+        assert_equal tree-node-link-children "left child get_value" [linked_value tree-node-link-children {left link} [$p get_left]] $leftChildInput
+        assert_equal tree-node-link-children "right child get_value" [linked_value tree-node-link-children {right link} [$p get_right]] $rightChildInput
+        [$p get_left] destroy
+        [$p get_right] destroy
+        $p destroy
+    }
+
+    proc tree_node_traverse_links {} {
+        variable nodeValueInput
+        variable leftChildInput
+        variable rightChildInput
+        variable absent
+        set p [new_node $nodeValueInput]
+        $p set_left [new_node $leftChildInput]
+        $p set_right [new_node $rightChildInput]
+        set l [$p get_left]
+        set r [$p get_right]
+        assert_equal tree-node-traverse-links "left child get_value" [linked_value tree-node-traverse-links {l child} $l] $leftChildInput
+        assert_equal tree-node-traverse-links "right child get_value" [linked_value tree-node-traverse-links {r child} $r] $rightChildInput
+        assert_equal tree-node-traverse-links "left child get_left" [$l get_left] $absent
+        assert_equal tree-node-traverse-links "left child get_right" [$l get_right] $absent
+        assert_equal tree-node-traverse-links "right child get_left" [$r get_left] $absent
+        assert_equal tree-node-traverse-links "right child get_right" [$r get_right] $absent
+        $l destroy
+        $r destroy
+        $p destroy
+    }
+
+    proc tree_node_unlink_children {} {
+        variable nodeValueInput
+        variable nodeValueOutput
+        variable leftChildInput
+        variable rightChildInput
+        variable absent
+        set p [new_node $nodeValueInput]
+        set l [new_node $leftChildInput]
+        set r [new_node $rightChildInput]
+        $p set_left $l
+        $p set_right $r
+        $p set_left $absent
+        assert_equal tree-node-unlink-children "after clearing left, get_left" [$p get_left] $absent
+        assert_equal tree-node-unlink-children "after clearing left, get_value" [$p get_value] $nodeValueOutput
+        assert_equal tree-node-unlink-children "after clearing left, right child get_value" [linked_value tree-node-unlink-children {right link} [$p get_right]] $rightChildInput
+        $p set_right $absent
+        assert_equal tree-node-unlink-children "after clearing right, get_left" [$p get_left] $absent
+        assert_equal tree-node-unlink-children "after clearing right, get_right" [$p get_right] $absent
+        assert_equal tree-node-unlink-children "after clearing right, get_value" [$p get_value] $nodeValueOutput
+        $l destroy
+        $r destroy
+        $p destroy
+    }
+
+    # ---------------------------- BinaryTree ----------------------------
+
+    proc tree_create_empty {} {
+        variable success
+        variable failure
+        variable treeRootInput
+        set t [new_tree]
+        assert_equal tree-create-empty "BinaryTree is_empty" [$t is_empty] $success
+        assert_equal tree-create-empty "BinaryTree size" [$t size] 0
+        assert_equal tree-create-empty "BinaryTree contains $treeRootInput" [$t contains $treeRootInput] $failure
+        $t destroy
+    }
+
+    proc tree_insert_root {} {
+        variable success
+        variable failure
+        variable treeRootInput
+        set t [new_tree]
+        assert_equal tree-insert-root "BinaryTree insert" [$t insert $treeRootInput] $success
+        assert_equal tree-insert-root "BinaryTree size" [$t size] 1
+        assert_equal tree-insert-root "BinaryTree is_empty" [$t is_empty] $failure
+        assert_equal tree-insert-root "BinaryTree contains $treeRootInput" [$t contains $treeRootInput] $success
+        $t destroy
+    }
+
+    proc tree_insert_lower_higher {} {
+        variable treeRootInput
+        variable treeLowerInput
+        variable treeHigherInput
+        set values [list $treeRootInput $treeLowerInput $treeHigherInput]
+        set t [new_tree]
+        insert_all tree-insert-lower-higher $t $values
+        assert_equal tree-insert-lower-higher "BinaryTree size" [$t size] 3
+        assert_contains_all tree-insert-lower-higher $t $values
+        $t destroy
+    }
+
+    proc tree_multilevel_branches {} {
+        variable treeRootInput
+        variable treeLowerInput
+        variable treeHigherInput
+        variable treeLeftLeafInput
+        variable treeRightLeafInput
+        set values [list $treeRootInput $treeLowerInput $treeHigherInput $treeLeftLeafInput $treeRightLeafInput]
+        set t [new_tree]
+        insert_all tree-multilevel-branches $t $values
+        assert_contains_all tree-multilevel-branches $t $values
+        assert_equal tree-multilevel-branches "BinaryTree size" [$t size] 5
+        $t destroy
+    }
+
+    proc tree_missing_in_nonempty {} {
+        variable success
+        variable failure
+        variable treeRootInput
+        variable treeMissingInput
+        set t [new_tree]
+        assert_equal tree-missing-in-nonempty "BinaryTree insert" [$t insert $treeRootInput] $success
+        assert_equal tree-missing-in-nonempty "BinaryTree contains $treeMissingInput" [$t contains $treeMissingInput] $failure
+        assert_equal tree-missing-in-nonempty "BinaryTree size" [$t size] 1
+        assert_equal tree-missing-in-nonempty "BinaryTree contains $treeRootInput" [$t contains $treeRootInput] $success
+        $t destroy
+    }
+
+    proc tree_idempotent_duplicate {} {
+        variable treeRootInput
+        variable treeLowerInput
+        variable treeHigherInput
+        set t [new_tree]
+        insert_all tree-idempotent-duplicate $t [list $treeRootInput $treeLowerInput $treeHigherInput $treeLowerInput]
+        assert_equal tree-idempotent-duplicate "BinaryTree size" [$t size] 3
+        assert_contains_all tree-idempotent-duplicate $t [list $treeRootInput $treeLowerInput $treeHigherInput]
+        $t destroy
+    }
+
+    proc tree_ordered_insertions {} {
+        variable failure
+        variable treeOrderedInput
+        variable treeMissingInput
+        set t [new_tree]
+        insert_all tree-ordered-insertions $t $treeOrderedInput
+        assert_equal tree-ordered-insertions "BinaryTree size" [$t size] 5
+        assert_contains_all tree-ordered-insertions $t $treeOrderedInput
+        assert_equal tree-ordered-insertions "BinaryTree contains $treeMissingInput" [$t contains $treeMissingInput] $failure
+        $t destroy
+    }
+
+    # ---------------------------- Graph ----------------------------
+
+    proc graph_create_empty {} {
+        variable success
+        variable failure
+        variable neighborsFailure
+        variable graphLabelA
+        variable graphLabelB
+        set g [new_graph]
+        assert_equal graph-create-empty "Graph is_empty" [$g is_empty] $success
+        assert_counts graph-create-empty $g 0 0
+        assert_equal graph-create-empty "Graph has_edge" [$g has_edge $graphLabelA $graphLabelB] $failure
+        assert_equal graph-create-empty "Graph get_neighbors" [$g get_neighbors $graphLabelA] $neighborsFailure
+        $g destroy
+    }
+
+    proc graph_isolated_vertex {} {
+        variable success
+        variable failure
+        variable absent
+        variable graphLabelA
+        set g [new_graph]
+        assert_equal graph-isolated-vertex "Graph add_vertex" [$g add_vertex $graphLabelA] $success
+        assert_equal graph-isolated-vertex "Graph is_empty" [$g is_empty] $failure
+        assert_counts graph-isolated-vertex $g 1 0
+        assert_equal graph-isolated-vertex "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] $absent
+        $g destroy
+    }
+
+    proc graph_directed_edge {} {
+        variable success
+        variable failure
+        variable graphLabelA
+        variable graphLabelD
+        set g [new_graph]
+        add_vertices graph-directed-edge $g [list $graphLabelA $graphLabelD]
+        assert_equal graph-directed-edge "Graph add_edge" [$g add_edge $graphLabelA $graphLabelD] $success
+        assert_equal graph-directed-edge "Graph has_edge forward" [$g has_edge $graphLabelA $graphLabelD] $success
+        assert_equal graph-directed-edge "Graph has_edge reverse" [$g has_edge $graphLabelD $graphLabelA] $failure
+        assert_counts graph-directed-edge $g 2 1
+        $g destroy
+    }
+
+    proc graph_duplicate_vertex {} {
+        variable success
+        variable graphLabelA
+        variable graphLabelB
+        set g [new_graph]
+        add_vertices graph-duplicate-vertex $g [list $graphLabelA $graphLabelB]
+        assert_equal graph-duplicate-vertex "Graph add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        assert_equal graph-duplicate-vertex "Graph add_vertex duplicate" [$g add_vertex $graphLabelA] $success
+        assert_counts graph-duplicate-vertex $g 2 1
+        assert_equal graph-duplicate-vertex "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] [list $graphLabelB]
+        $g destroy
+    }
+
+    proc graph_duplicate_edge {} {
+        variable success
+        variable graphLabelA
+        variable graphLabelB
+        set g [new_graph]
+        add_vertices graph-duplicate-edge $g [list $graphLabelA $graphLabelB]
+        assert_equal graph-duplicate-edge "Graph first add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        assert_equal graph-duplicate-edge "Graph second add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        assert_counts graph-duplicate-edge $g 2 1
+        assert_equal graph-duplicate-edge "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] [list $graphLabelB]
+        $g destroy
+    }
+
+    proc graph_missing_endpoint {} {
+        variable success
+        variable failure
+        variable absent
+        variable neighborsFailure
+        variable graphLabelA
+        variable graphLabelB
+        variable graphMissingA
+        variable graphMissingB
+        set g [new_graph]
+        add_vertices graph-missing-endpoint $g [list $graphLabelA $graphLabelB]
+        assert_equal graph-missing-endpoint "Graph add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        assert_equal graph-missing-endpoint "Graph add_edge existing to missing" [$g add_edge $graphLabelA $graphMissingB] $failure
+        assert_equal graph-missing-endpoint "Graph add_edge missing to existing" [$g add_edge $graphMissingB $graphLabelA] $failure
+        assert_equal graph-missing-endpoint "Graph add_edge both missing" [$g add_edge $graphMissingA $graphMissingB] $failure
+        assert_equal graph-missing-endpoint "Graph add_edge missing self-loop" [$g add_edge $graphMissingB $graphMissingB] $failure
+        assert_counts graph-missing-endpoint $g 2 1
+        assert_equal graph-missing-endpoint "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] [list $graphLabelB]
+        assert_equal graph-missing-endpoint "Graph get_neighbors $graphLabelB" [$g get_neighbors $graphLabelB] $absent
+        assert_equal graph-missing-endpoint "Graph has_edge existing to missing" [$g has_edge $graphLabelA $graphMissingB] $failure
+        assert_equal graph-missing-endpoint "Graph has_edge missing to existing" [$g has_edge $graphMissingB $graphLabelA] $failure
+        assert_equal graph-missing-endpoint "Graph has_edge both missing" [$g has_edge $graphMissingA $graphMissingB] $failure
+        assert_equal graph-missing-endpoint "Graph has_edge missing self-loop" [$g has_edge $graphMissingB $graphMissingB] $failure
+        assert_equal graph-missing-endpoint "Graph get_neighbors $graphMissingA" [$g get_neighbors $graphMissingA] $neighborsFailure
+        assert_equal graph-missing-endpoint "Graph get_neighbors $graphMissingB" [$g get_neighbors $graphMissingB] $neighborsFailure
+        $g destroy
+    }
+
+    proc graph_sorted_neighbors {} {
+        variable success
+        variable absent
+        variable graphLabelA
+        variable graphLabelB
+        variable graphLabelC
+        variable graphLabelD
+        set g [new_graph]
+        add_vertices graph-sorted-neighbors $g [list $graphLabelA $graphLabelB $graphLabelC $graphLabelD]
+        foreach edge [list [list $graphLabelA $graphLabelD] [list $graphLabelA $graphLabelB] \
+                [list $graphLabelA $graphLabelC] [list $graphLabelB $graphLabelC]] {
+            lassign $edge u v
+            assert_equal graph-sorted-neighbors "Graph add_edge $u $v" [$g add_edge $u $v] $success
+        }
+        assert_equal graph-sorted-neighbors "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] [list $graphLabelB $graphLabelC $graphLabelD]
+        assert_equal graph-sorted-neighbors "Graph get_neighbors $graphLabelB" [$g get_neighbors $graphLabelB] [list $graphLabelC]
+        assert_equal graph-sorted-neighbors "Graph get_neighbors $graphLabelC" [$g get_neighbors $graphLabelC] $absent
+        assert_equal graph-sorted-neighbors "Graph get_neighbors $graphLabelD" [$g get_neighbors $graphLabelD] $absent
+        assert_counts graph-sorted-neighbors $g 4 4
+        $g destroy
+    }
+
+    proc graph_missing_edge_query {} {
+        variable success
+        variable failure
+        variable graphLabelA
+        variable graphLabelB
+        set g [new_graph]
+        add_vertices graph-missing-edge-query $g [list $graphLabelA $graphLabelB]
+        assert_equal graph-missing-edge-query "Graph has_edge" [$g has_edge $graphLabelA $graphLabelB] $failure
+        assert_counts graph-missing-edge-query $g 2 0
+        assert_equal graph-missing-edge-query "Graph is_empty" [$g is_empty] $failure
+        $g destroy
+    }
+
+    proc graph_missing_vertex_neighbors {} {
+        variable success
+        variable absent
+        variable neighborsFailure
+        variable graphLabelA
+        variable graphMissingB
+        set g [new_graph]
+        assert_equal graph-missing-vertex-neighbors "Graph add_vertex" [$g add_vertex $graphLabelA] $success
+        set missing [$g get_neighbors $graphMissingB]
+        assert_equal graph-missing-vertex-neighbors "Graph get_neighbors $graphMissingB" $missing $neighborsFailure
+        assert_equal graph-missing-vertex-neighbors "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] $absent
+        if {$missing eq [$g get_neighbors $graphLabelA]} {
+            error "graph-missing-vertex-neighbors: failure should differ from empty neighbours"
+        }
+        assert_counts graph-missing-vertex-neighbors $g 1 0
+        $g destroy
+    }
+
+    proc graph_self_loop_duplicate {} {
+        variable success
+        variable graphLabelA
+        set g [new_graph]
+        assert_equal graph-self-loop-duplicate "Graph add_vertex" [$g add_vertex $graphLabelA] $success
+        assert_equal graph-self-loop-duplicate "Graph first add_edge loop" [$g add_edge $graphLabelA $graphLabelA] $success
+        assert_equal graph-self-loop-duplicate "Graph second add_edge loop" [$g add_edge $graphLabelA $graphLabelA] $success
+        assert_equal graph-self-loop-duplicate "Graph has_edge loop" [$g has_edge $graphLabelA $graphLabelA] $success
+        assert_equal graph-self-loop-duplicate "Graph get_neighbors $graphLabelA" [$g get_neighbors $graphLabelA] [list $graphLabelA]
+        assert_counts graph-self-loop-duplicate $g 1 1
+        $g destroy
+    }
+
+    proc graph_neighbour_isolation {} {
+        variable success
+        variable graphLabelA
+        variable graphLabelB
+        variable graphLabelC
+        set g [new_graph]
+        add_vertices graph-neighbour-isolation $g [list $graphLabelA $graphLabelB $graphLabelC]
+        assert_equal graph-neighbour-isolation "first add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        set saved [$g get_neighbors $graphLabelA]
+        set copy [$g get_neighbors $graphLabelA]
+        lappend copy 99
+        assert_equal graph-neighbour-isolation "changing copy should not change graph" \
+            [$g get_neighbors $graphLabelA] [list $graphLabelB]
+        assert_equal graph-neighbour-isolation "second add_edge" [$g add_edge $graphLabelA $graphLabelC] $success
+        assert_equal graph-neighbour-isolation "saved result unchanged" $saved [list $graphLabelB]
+        assert_equal graph-neighbour-isolation "fresh neighbours" \
+            [$g get_neighbors $graphLabelA] [list $graphLabelB $graphLabelC]
+        assert_counts graph-neighbour-isolation $g 3 2
+        $g destroy
+    }
+}
+
+test data-structures-advanced-tree-node-create-1 "TreeNode create a tree node" -body {DataStructuresAdvancedTests::tree_node_create} -result {}
+test data-structures-advanced-tree-node-initial-links-1 "TreeNode absent initial links" -body {DataStructuresAdvancedTests::tree_node_initial_links} -result {}
+test data-structures-advanced-tree-node-link-children-1 "TreeNode link two children" -body {DataStructuresAdvancedTests::tree_node_link_children} -result {}
+test data-structures-advanced-tree-node-traverse-links-1 "TreeNode traverse each link" -body {DataStructuresAdvancedTests::tree_node_traverse_links} -result {}
+test data-structures-advanced-tree-node-unlink-children-1 "TreeNode unlink children" -body {DataStructuresAdvancedTests::tree_node_unlink_children} -result {}
+
+test data-structures-advanced-binary-tree-create-empty-1 "BinaryTree create empty" -body {DataStructuresAdvancedTests::tree_create_empty} -result {}
+test data-structures-advanced-binary-tree-insert-root-1 "BinaryTree insert the root" -body {DataStructuresAdvancedTests::tree_insert_root} -result {}
+test data-structures-advanced-binary-tree-insert-lower-higher-1 "BinaryTree insert lower and higher" -body {DataStructuresAdvancedTests::tree_insert_lower_higher} -result {}
+test data-structures-advanced-binary-tree-multilevel-branches-1 "BinaryTree multilevel branches" -body {DataStructuresAdvancedTests::tree_multilevel_branches} -result {}
+test data-structures-advanced-binary-tree-missing-value-1 "BinaryTree missing value in nonempty tree" -body {DataStructuresAdvancedTests::tree_missing_in_nonempty} -result {}
+test data-structures-advanced-binary-tree-idempotent-duplicate-1 "BinaryTree idempotent duplicate" -body {DataStructuresAdvancedTests::tree_idempotent_duplicate} -result {}
+test data-structures-advanced-binary-tree-ordered-insertions-1 "BinaryTree ordered insertions" -body {DataStructuresAdvancedTests::tree_ordered_insertions} -result {}
+
+test data-structures-advanced-graph-create-empty-1 "Graph create empty" -body {DataStructuresAdvancedTests::graph_create_empty} -result {}
+test data-structures-advanced-graph-isolated-vertex-1 "Graph isolated vertex" -body {DataStructuresAdvancedTests::graph_isolated_vertex} -result {}
+test data-structures-advanced-graph-directed-edge-1 "Graph nonconsecutive labels and directed edge" -body {DataStructuresAdvancedTests::graph_directed_edge} -result {}
+test data-structures-advanced-graph-duplicate-vertex-1 "Graph duplicate vertex preserves adjacency" -body {DataStructuresAdvancedTests::graph_duplicate_vertex} -result {}
+test data-structures-advanced-graph-duplicate-edge-1 "Graph duplicate edge" -body {DataStructuresAdvancedTests::graph_duplicate_edge} -result {}
+test data-structures-advanced-graph-missing-endpoint-1 "Graph missing endpoint without mutation" -body {DataStructuresAdvancedTests::graph_missing_endpoint} -result {}
+test data-structures-advanced-graph-sorted-neighbors-1 "Graph sorted neighbours and counts" -body {DataStructuresAdvancedTests::graph_sorted_neighbors} -result {}
+test data-structures-advanced-graph-missing-edge-query-1 "Graph missing-edge query" -body {DataStructuresAdvancedTests::graph_missing_edge_query} -result {}
+test data-structures-advanced-graph-missing-vertex-neighbors-1 "Graph neighbours of missing vertex" -body {DataStructuresAdvancedTests::graph_missing_vertex_neighbors} -result {}
+test data-structures-advanced-graph-self-loop-duplicate-1 "Graph self-loop and duplicate" -body {DataStructuresAdvancedTests::graph_self_loop_duplicate} -result {}
+test data-structures-advanced-graph-neighbour-isolation-1 \
+    "Graph neighbour-result isolation" \
+    -body {DataStructuresAdvancedTests::graph_neighbour_isolation} -result {}
+
+cleanupTests
