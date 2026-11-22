@@ -9,7 +9,7 @@ Proyectos en **Tcl/Tk**, con scripts independientes ejecutados mediante `tclsh` 
 | Módulo | Descripción |
 | ------ | ----------- |
 | [`core/foundations/`](core/foundations/) | **Fase 0 — Fundamentos**: `helloworld`, `hellouser`, `unit_test/calculator`, `numbers` |
-| [`core/algorithms/`](core/algorithms/) | **Fase 1 — Algoritmos Puros**: `naive_sort`, `data_structures_basics` |
+| [`core/algorithms/`](core/algorithms/) | **Fase 1 — Algoritmos Puros**: `naive_sort`, `data_structures_basics`, `data_structures_advanced` |
 
 ---
 
@@ -43,6 +43,10 @@ TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 naive_sort.test
 # Data Structures Basics tests
 cd ../../algorithms/data_structures_basics/test
 TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_basics.test
+
+# Data Structures Advanced tests
+cd ../../algorithms/data_structures_advanced/test
+TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_advanced.test
 ```
 
 ---

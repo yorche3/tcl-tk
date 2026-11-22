@@ -12,6 +12,7 @@ Los módulos de esta fase trabajan sobre **listas de Tcl**, que son valores: los
 |--------|---------------|---------|:-----:|:------:|
 | [`naive_sort/`](naive_sort/) | [05_Naive_Sort](https://yorche3.github.io/programming_languages/core/algorithms/05_Naive_Sort/) | `tclsh9.0 <suite>.test` (Tcltest) | 21 | ✅ |
 | [`data_structures_basics/`](data_structures_basics/) | [06_Data_Structures_Basics](https://yorche3.github.io/programming_languages/core/algorithms/06_Data_Structures_Basics/) | `tclsh9.0 <suite>.test` (Tcltest) | 19 | ✅ |
+| [`data_structures_advanced/`](data_structures_advanced/) | [07_Data_Structures_Advanced](https://yorche3.github.io/programming_languages/core/algorithms/07_Data_Structures_Advanced/) | `tclsh9.0 <suite>.test` (Tcltest) | 23 | ✅ |
 
 ---
 
@@ -27,13 +28,21 @@ algorithms/
 │   ├── test/
 │   │   └── naive_sort.test      # 3 algoritmos × 7 casos
 │   └── README.md
-└── data_structures_basics/      # 06_Data_Structures_Basics
+├── data_structures_basics/      # 06_Data_Structures_Basics
+│   ├── .gitignore               # *.log
+│   ├── src/
+│   │   ├── data_structures_basics.tcl # namespace DataStructuresBasics: Node, LinkedList, Stack, Queue
+│   │   └── pkgIndex.tcl         # package ifneeded data_structures_basics 1.0
+│   ├── test/
+│   │   └── data_structures_basics.test # 4 estructuras × 19 tests
+│   └── README.md
+└── data_structures_advanced/    # 07_Data_Structures_Advanced
     ├── .gitignore               # *.log
     ├── src/
-    │   ├── data_structures_basics.tcl # namespace DataStructuresBasics: Node, LinkedList, Stack, Queue
-    │   └── pkgIndex.tcl         # package ifneeded data_structures_basics 1.0
+    │   ├── data_structures_advanced.tcl # namespace DataStructuresAdvanced: Node, TreeNode, BinaryTree, GraphNode, Graph
+    │   └── pkgIndex.tcl         # package ifneeded data_structures_advanced 1.0
     ├── test/
-    │   └── data_structures_basics.test # 4 estructuras × 19 tests
+    │   └── data_structures_advanced.test # TreeNode, BinaryTree, Graph × 23 tests
     └── README.md
 ```
 
@@ -71,6 +80,10 @@ TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 naive_sort.test
 # Data Structures Basics Tests
 cd ../../data_structures_basics/test
 TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_basics.test
+
+# Data Structures Advanced Tests
+cd ../../data_structures_advanced/test
+TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_advanced.test
 ```
 
 ---
