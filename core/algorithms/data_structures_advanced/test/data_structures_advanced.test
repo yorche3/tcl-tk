@@ -1,6 +1,6 @@
 # Test suite for data_structures_advanced (spec 07_Data_Structures_Advanced).
 # One tcltest test per row of the spec tables: TreeNode (5, the immutable
-# adaptation row does not apply), BinaryTree (7) and Graph (10).
+# adaptation row does not apply), BinaryTree (7) and Graph (11).
 
 package require tcltest
 package require data_structures_advanced 1.0
@@ -411,6 +411,27 @@ namespace eval DataStructuresAdvancedTests {
         assert_counts graph-self-loop-duplicate $g 1 1
         $g destroy
     }
+
+    proc graph_neighbour_isolation {} {
+        variable success
+        variable graphLabelA
+        variable graphLabelB
+        variable graphLabelC
+        set g [new_graph]
+        add_vertices graph-neighbour-isolation $g [list $graphLabelA $graphLabelB $graphLabelC]
+        assert_equal graph-neighbour-isolation "first add_edge" [$g add_edge $graphLabelA $graphLabelB] $success
+        set saved [$g get_neighbors $graphLabelA]
+        set copy [$g get_neighbors $graphLabelA]
+        lappend copy 99
+        assert_equal graph-neighbour-isolation "changing copy should not change graph" \
+            [$g get_neighbors $graphLabelA] [list $graphLabelB]
+        assert_equal graph-neighbour-isolation "second add_edge" [$g add_edge $graphLabelA $graphLabelC] $success
+        assert_equal graph-neighbour-isolation "saved result unchanged" $saved [list $graphLabelB]
+        assert_equal graph-neighbour-isolation "fresh neighbours" \
+            [$g get_neighbors $graphLabelA] [list $graphLabelB $graphLabelC]
+        assert_counts graph-neighbour-isolation $g 3 2
+        $g destroy
+    }
 }
 
 test data-structures-advanced-tree-node-create-1 "TreeNode create a tree node" -body {DataStructuresAdvancedTests::tree_node_create} -result {}
@@ -437,5 +458,8 @@ test data-structures-advanced-graph-sorted-neighbors-1 "Graph sorted neighbours 
 test data-structures-advanced-graph-missing-edge-query-1 "Graph missing-edge query" -body {DataStructuresAdvancedTests::graph_missing_edge_query} -result {}
 test data-structures-advanced-graph-missing-vertex-neighbors-1 "Graph neighbours of missing vertex" -body {DataStructuresAdvancedTests::graph_missing_vertex_neighbors} -result {}
 test data-structures-advanced-graph-self-loop-duplicate-1 "Graph self-loop and duplicate" -body {DataStructuresAdvancedTests::graph_self_loop_duplicate} -result {}
+test data-structures-advanced-graph-neighbour-isolation-1 \
+    "Graph neighbour-result isolation" \
+    -body {DataStructuresAdvancedTests::graph_neighbour_isolation} -result {}
 
 cleanupTests

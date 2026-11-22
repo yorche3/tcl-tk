@@ -92,31 +92,25 @@ namespace eval DataStructuresAdvanced {
         }
 
         # Enlace izquierdo, o {} cuando está ausente.
-        #
-        # Esqueleto del paso 4b: devuelve la ausencia sin resolver el caso.
         method get_left {} {
-            return {}
+            return $left
         }
 
         # Enlace derecho, o {} cuando está ausente.
-        #
-        # Esqueleto del paso 4b: devuelve la ausencia sin resolver el caso.
         method get_right {} {
-            return {}
+            return $right
         }
 
         # Reemplaza el enlace izquierdo con `n`, o lo deja ausente con {}.
-        #
-        # Esqueleto del paso 4b: la asignación llega en el paso 5.
         method set_left {n} {
-            return {}
+            set left $n
+            return [self]
         }
 
         # Reemplaza el enlace derecho con `n`, o lo deja ausente con {}.
-        #
-        # Esqueleto del paso 4b: la asignación llega en el paso 5.
         method set_right {n} {
-            return {}
+            set right $n
+            return [self]
         }
     }
 
@@ -134,17 +128,55 @@ namespace eval DataStructuresAdvanced {
             set count 0
         }
 
+        # Crea un nodo del árbol. Los métodos corren en `::oo::ObjNN`, así que
+        # el nombre de la clase va cualificado, como documenta la base.
+        method newNode {v} {
+            return [::DataStructuresAdvanced::TreeNode new $v]
+        }
+
         # Inserta `v`; un duplicado también es éxito y no crece el tamaño.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
         method insert {v} {
-            return 0
+            if {$root eq {}} {
+                set root [my newNode $v]
+                incr count
+                return 1
+            }
+            set current $root
+            while {1} {
+                set cv [$current get_value]
+                if {$v == $cv} {
+                    return 1
+                } elseif {$v < $cv} {
+                    if {[$current get_left] eq {}} {
+                        $current set_left [my newNode $v]
+                        incr count
+                        return 1
+                    }
+                    set current [$current get_left]
+                } else {
+                    if {[$current get_right] eq {}} {
+                        $current set_right [my newNode $v]
+                        incr count
+                        return 1
+                    }
+                    set current [$current get_right]
+                }
+            }
         }
 
         # 1 si `v` pertenece al árbol y 0 si no.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
         method contains {v} {
+            set current $root
+            while {$current ne {}} {
+                set cv [$current get_value]
+                if {$v == $cv} {
+                    return 1
+                } elseif {$v < $cv} {
+                    set current [$current get_left]
+                } else {
+                    set current [$current get_right]
+                }
+            }
             return 0
         }
 
@@ -188,10 +220,40 @@ namespace eval DataStructuresAdvanced {
         }
 
         # Reemplaza el enlace al siguiente vértice. Uso interno.
-        #
-        # Esqueleto del paso 4b: la asignación llega en el paso 5.
         method set_next_vertex {n} {
-            return {}
+            set next_vertex $n
+            return [self]
+        }
+
+        # 1 si `v` ya figura en la adyacencia.
+        method has_neighbor {v} {
+            foreach current $neighbors {
+                if {$current == $v} {
+                    return 1
+                }
+            }
+            return 0
+        }
+
+        # Inserta `v` en su posición creciente; devuelve 0 si ya era vecino.
+        #
+        # La posición se busca recorriendo la adyacencia a mano: no se usan
+        # `lsearch` ni `lsort`.
+        method add_neighbor {v} {
+            set position 0
+            set total [llength $neighbors]
+            while {$position < $total} {
+                set current [lindex $neighbors $position]
+                if {$current == $v} {
+                    return 0
+                }
+                if {$current > $v} {
+                    break
+                }
+                incr position
+            }
+            set neighbors [linsert $neighbors $position $v]
+            return 1
         }
     }
 
@@ -211,33 +273,65 @@ namespace eval DataStructuresAdvanced {
             set edge_count 0
         }
 
-        # Registra `label`; un duplicado también es éxito y conserva vecinos.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
-        method add_vertex {label} {
-            return 0
+        method find_vertex {label} {
+            set current $vertices
+            while {$current ne {}} {
+                if {[$current get_value] eq $label} {
+                    return $current
+                }
+                set current [$current get_next_vertex]
+            }
+            return {}
         }
 
-        # Añade la arista `u → v`; falla si falta un extremo y no muta.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
+        # Registra `label`; un duplicado también es éxito y conserva vecinos.
+        method add_vertex {label} {
+            if {[my find_vertex $label] ne {}} {
+                return 1
+            }
+            set new_node [::DataStructuresAdvanced::GraphNode new $label]
+            $new_node set_next_vertex $vertices
+            set vertices $new_node
+            incr vertex_count
+            return 1
+        }
+
+        # Añade la arista `u → v`; falla si falta un extremo y no muta. Una
+        # arista repetida también es éxito y no sumará al contador.
         method add_edge {u v} {
-            return 0
+            set u_vertex [my find_vertex $u]
+            if {$u_vertex eq {}} {
+                return 0
+            }
+            if {[my find_vertex $v] eq {}} {
+                return 0
+            }
+            if {[$u_vertex add_neighbor $v]} {
+                incr edge_count
+            }
+            return 1
         }
 
         # 1 si la arista `u → v` existe; 0 si no existe o falta un extremo.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
         method has_edge {u v} {
-            return 0
+            set u_vertex [my find_vertex $u]
+            if {$u_vertex eq {}} {
+                return 0
+            }
+            if {[my find_vertex $v] eq {}} {
+                return 0
+            }
+            return [$u_vertex has_neighbor $v]
         }
 
         # Vecinos de `u` en orden creciente: {} si está aislado y -1 si el
         # vértice no existe.
-        #
-        # Esqueleto del paso 4b: devuelve el fallo sin resolver el caso.
         method get_neighbors {u} {
-            return -1
+            set u_vertex [my find_vertex $u]
+            if {$u_vertex eq {}} {
+                return -1
+            }
+            return [$u_vertex get_neighbors]
         }
 
         # 1 solo si no hay vértices.
