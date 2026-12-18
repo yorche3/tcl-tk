@@ -2,7 +2,7 @@
 
 Implementaciones de la [Fase 1 — Algoritmos Puros](https://yorche3.github.io/programming_languages/ROADMAP/#fase-1--algoritmos-puros--algorithms-pure-) en **Tcl/Tk**: ordenamientos elementales, estructuras de datos propias, ordenamientos óptimos y distribuidos, y búsqueda.
 
-Los módulos de esta fase trabajan sobre **listas de Tcl**, que son valores: los algoritmos ordenan una copia local y devuelven una lista nueva ordenada. Tcl no tiene `null`/`nil`, así que el caso nulo no es representable y la lista vacía (`{}`) es a la vez la lista vacía y la cadena vacía.
+Los módulos de esta fase trabajan sobre **listas de Tcl**, que son valores: los algoritmos ordenan una copia local y devuelven una lista nueva ordenada. En `efficient_sort`, las variantes in-place (Quick y Heap) reciben el **nombre** de la variable del llamador y mutan esa lista, mientras Merge y rojo-negro devuelven una secuencia nueva. Tcl no tiene `null`/`nil`, así que el caso nulo no es representable y la lista vacía (`{}`) es a la vez la lista vacía y la cadena vacía.
 
 ---
 
@@ -13,6 +13,7 @@ Los módulos de esta fase trabajan sobre **listas de Tcl**, que son valores: los
 | [`naive_sort/`](naive_sort/) | [05_Naive_Sort](https://yorche3.github.io/programming_languages/core/algorithms/05_Naive_Sort/) | `tclsh9.0 <suite>.test` (Tcltest) | 21 | ✅ |
 | [`data_structures_basics/`](data_structures_basics/) | [06_Data_Structures_Basics](https://yorche3.github.io/programming_languages/core/algorithms/06_Data_Structures_Basics/) | `tclsh9.0 <suite>.test` (Tcltest) | 19 | ✅ |
 | [`data_structures_advanced/`](data_structures_advanced/) | [07_Data_Structures_Advanced](https://yorche3.github.io/programming_languages/core/algorithms/07_Data_Structures_Advanced/) | `tclsh9.0 <suite>.test` (Tcltest) | 23 | ✅ |
+| [`efficient_sort/`](efficient_sort/) | [08_Efficient_Sort](https://yorche3.github.io/programming_languages/core/algorithms/08_Efficient_Sort/) | `tclsh9.0 <suite>.test` (Tcltest) | 74 | ✅ |
 
 ---
 
@@ -36,13 +37,21 @@ algorithms/
 │   ├── test/
 │   │   └── data_structures_basics.test # 4 estructuras × 19 tests
 │   └── README.md
-└── data_structures_advanced/    # 07_Data_Structures_Advanced
+├── data_structures_advanced/    # 07_Data_Structures_Advanced
+│   ├── .gitignore               # *.log
+│   ├── src/
+│   │   ├── data_structures_advanced.tcl # namespace DataStructuresAdvanced: Node, TreeNode, BinaryTree, GraphNode, Graph
+│   │   └── pkgIndex.tcl         # package ifneeded data_structures_advanced 1.0
+│   ├── test/
+│   │   └── data_structures_advanced.test # TreeNode, BinaryTree, Graph × 23 tests
+│   └── README.md
+└── efficient_sort/              # 08_Efficient_Sort
     ├── .gitignore               # *.log
     ├── src/
-    │   ├── data_structures_advanced.tcl # namespace DataStructuresAdvanced: Node, TreeNode, BinaryTree, GraphNode, Graph
-    │   └── pkgIndex.tcl         # package ifneeded data_structures_advanced 1.0
+    │   ├── efficient_sort.tcl   # namespace EfficientSort: quick_sort, merge_sort, heap_sort, red_black_tree_sort
+    │   └── pkgIndex.tcl         # package ifneeded efficient_sort 1.0
     ├── test/
-    │   └── data_structures_advanced.test # TreeNode, BinaryTree, Graph × 23 tests
+    │   └── efficient_sort.test  # 4 algoritmos + invariantes de heap y LLRB × 74 tests
     └── README.md
 ```
 
@@ -84,6 +93,10 @@ TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_basics.test
 # Data Structures Advanced Tests
 cd ../../data_structures_advanced/test
 TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 data_structures_advanced.test
+
+# Efficient Sort Tests
+cd ../../efficient_sort/test
+TCLLIBPATH="$(cd ../src && pwd)" tclsh9.0 efficient_sort.test
 ```
 
 ---
