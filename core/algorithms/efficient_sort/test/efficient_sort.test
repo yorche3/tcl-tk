@@ -1,0 +1,197 @@
+package require tcltest
+package require efficient_sort 1.0
+
+namespace import ::tcltest::*
+
+namespace eval EfficientSortTests {
+    # Contract: a present sequence is {1 values}; absence is {}.
+    proc present {values} {return [list 1 $values]}
+    proc valuesOf {sequence} {return [lindex $sequence 1]}
+
+    variable absentInput {}
+    variable absentOutput {}
+
+    variable sortCases {
+        unordered        {12 11 13 5 6 7}   {5 6 7 11 12 13}
+        duplicates       {4 10 3 5 1 4}     {1 3 4 4 5 10}
+        all-equal        {5 5 5}            {5 5 5}
+        ascending        {1 2 3 4 5}        {1 2 3 4 5}
+        reverse          {9 8 7 6 5 4}      {4 5 6 7 8 9}
+        odd-size         {3 1 2}            {1 2 3}
+        even-size        {4 2 1 3}          {1 2 3 4}
+        negatives        {0 -5 7 -2 3}      {-5 -2 0 3 7}
+        two-unordered    {2 1}              {1 2}
+        two-ordered      {1 2}              {1 2}
+        two-equal        {1 1}              {1 1}
+        repeated-negs    {-1 0 -1}          {-1 -1 0}
+        single           {1}                {1}
+        empty            {}                 {}
+    }
+
+    variable absentDistinctInputs {{} {0} {-1}}
+
+    variable treeCases {
+        left-rotation    {1 2}
+        right-colors     {3 2 1}
+        combined         {3 1 2}
+        ascending-7      {1 2 3 4 5 6 7}
+        descending-7     {7 6 5 4 3 2 1}
+        counts           {2 2 1 3 2}
+    }
+
+    variable heapCases {
+        even-size        {4 2 1 3 9 7}
+        odd-size         {12 11 13 5 6 7 1}
+        duplicates       {4 10 3 5 1 4}
+    }
+
+    # Helpers (Path A: internal access).
+    proc isHeap {list n} {
+        for {set i 0} {$i < $n} {incr i} {
+            foreach c [list [expr {2*$i+1}] [expr {2*$i+2}]] {
+                if {$c < $n && [lindex $list $i] < [lindex $list $c]} {return 0}
+            }
+        }
+        return 1
+    }
+
+    proc field {node name} {
+        set obj [info object namespace $node]
+        return [set ${obj}::$name]
+    }
+
+    proc isRed {node} {return [expr {$node ne {} && [field $node color] eq "red"}]}
+
+    # Returns {ok blackHeight count}; ok is 0 on any violated invariant.
+    proc checkNode {node lo hi} {
+        if {$node eq {}} {return [list 1 1 0]}
+        set key [field $node key]
+        set cnt [field $node count]
+        set l [field $node left]
+        set r [field $node right]
+        if {$lo ne {} && $key <= $lo} {return [list 0 0 0]}
+        if {$hi ne {} && $key >= $hi} {return [list 0 0 0]}
+        if {$cnt <= 0} {return [list 0 0 0]}
+        if {[isRed $r]} {return [list 0 0 0]}
+        if {[isRed $node] && ([isRed $l] || [isRed $r])} {return [list 0 0 0]}
+        lassign [checkNode $l $lo $key] okL bhL cL
+        lassign [checkNode $r $key $hi] okR bhR cR
+        if {!$okL || !$okR || $bhL != $bhR} {return [list 0 0 0]}
+        set bh [expr {$bhL + ([isRed $node] ? 0 : 1)}]
+        return [list 1 $bh [expr {$cnt + $cL + $cR}]]
+    }
+
+    proc treeValid {root inserted} {
+        if {$root eq {} || [isRed $root]} {return 0}
+        lassign [checkNode $root {} {}] ok bh total
+        return [expr {$ok && $total == $inserted}]
+    }
+
+    proc sortedFrequencies {values} {return [lsort -integer $values]}
+
+    # Runs one table case for every mutating (quick/heap) algorithm.
+    foreach algorithm {quick_sort heap_sort} {
+        foreach {name input output} $sortCases {
+            set a $algorithm
+            set i $input
+            set o $output
+            test es-$algorithm-$name "$algorithm should sort case $name" -body {
+                set data [present $i]
+                set returned [EfficientSort::$a data]
+                list [valuesOf $returned] [valuesOf $data] [llength [valuesOf $data]] \
+                    [sortedFrequencies [valuesOf $data]]
+            } -result [list $o $o [llength $o] [sortedFrequencies $i]]
+        }
+        set a $algorithm
+        test es-$algorithm-absent "$algorithm should return absent for absent input and leave it absent" -body {
+            set data $absentInput
+            set returned [EfficientSort::$a data]
+            list $returned $data
+        } -result [list $absentOutput $absentOutput]
+        test es-$algorithm-absent-distinct "$algorithm should keep absent distinct from empty, zero and minus one" -body {
+            set results {}
+            foreach v $absentDistinctInputs {
+                set data [present $v]
+                lappend results [EfficientSort::$a data]
+            }
+            set results
+        } -result [list [present {}] [present {0}] [present {-1}]]
+    }
+
+    # Non-mutating algorithms: input is preserved.
+    foreach algorithm {merge_sort red_black_tree_sort} {
+        foreach {name input output} $sortCases {
+            set a $algorithm
+            set i $input
+            set o $output
+            test es-$algorithm-$name "$algorithm should sort case $name without altering input" -body {
+                set data [present $i]
+                set copy $data
+                set returned [EfficientSort::$a $data]
+                list [valuesOf $returned] [llength [valuesOf $returned]] \
+                    [sortedFrequencies [valuesOf $returned]] [expr {$data eq $copy}]
+            } -result [list $o [llength $o] [sortedFrequencies $i] 1]
+        }
+        set a $algorithm
+        test es-$algorithm-absent "$algorithm should return absent for absent input" -body {
+            EfficientSort::$a $absentInput
+        } -result $absentOutput
+        test es-$algorithm-absent-distinct "$algorithm should keep absent distinct from empty, zero and minus one" -body {
+            set results {}
+            foreach v $absentDistinctInputs {
+                lappend results [EfficientSort::$a [present $v]]
+            }
+            set results
+        } -result [list [present {}] [present {0}] [present {-1}]]
+    }
+
+    # Heap invariants after build and after each extraction step.
+    foreach {name input} $heapCases {
+        set i $input
+        test es-heap-invariants-$name "heap should keep parent >= children and a sorted suffix in case $name" -body {
+            set list $i
+            EfficientSort::heap_build list
+            set problems {}
+            if {![isHeap $list [llength $list]]} {lappend problems build}
+            for {set end [expr {[llength $list] - 1}]} {$end >= 1} {incr end -1} {
+                set tmp [lindex $list 0]
+                lset list 0 [lindex $list $end]
+                lset list $end $tmp
+                EfficientSort::sift_down list $end 0
+                if {![isHeap $list $end]} {lappend problems heap@$end}
+                set suffix [lrange $list $end end]
+                if {$suffix ne [lsort -integer $suffix]} {lappend problems suffix@$end}
+                if {$end > 0 && [lindex [lsort -integer -decreasing [lrange $list 0 [expr {$end-1}]]] 0] > [lindex $suffix 0]} {
+                    lappend problems prefix@$end
+                }
+            }
+            lappend problems [expr {$list eq [lsort -integer $i]}]
+        } -result 1
+    }
+
+    # LLRB invariants after each completed insertion.
+    foreach {name input} $treeCases {
+        set i $input
+        test es-llrb-invariants-$name "llrb should keep all invariants after each insertion in case $name" -body {
+            set root {}
+            set inserted 0
+            set failures {}
+            foreach v $i {
+                set root [EfficientSort::llrb_insert $root $v]
+                incr inserted
+                if {![treeValid $root $inserted]} {lappend failures $v@$inserted}
+            }
+            set out {}
+            EfficientSort::append_in_order $root out
+            list $failures $out
+        } -result [list {} [lsort -integer $i]]
+    }
+
+    # Single-node tree is black after the first insertion.
+    test es-llrb-single-root-black "llrb root should be black after first insertion" -body {
+        set root [EfficientSort::llrb_insert {} 1]
+        treeValid $root 1
+    } -result 1
+}
+
+cleanupTests
